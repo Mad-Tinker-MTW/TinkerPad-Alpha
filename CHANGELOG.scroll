@@ -1,0 +1,70 @@
+## 2026-05-30 — Task 13 Export to PDF — REMOVED
+
+problem: All viable Windows PDF export paths were evaluated and rejected: Start-Process -Verb PrintTo does not print silently, System.Drawing has no PDF output, headless Edge is fragile (path variance, flag instability). The previous browser-open fallback was redundant with Export HTML.
+fix: Removed export_pdf Rust command, exportPdf TS wrapper, and Export PDF palette entry entirely. Added KI-006 to KNOWN_ISSUES.md documenting the resolution path (bundled third-party tool). Added tauri-plugin-shell to Cargo.toml and registered it in lib.rs — needed for Task 14 (code runner) regardless.
+reason: KISS. Do not ship a broken feature. Ship nothing and document it instead.
+result: Codebase is clean, no dead code. tauri-plugin-shell ready for Task 14. Zero type errors, Rust check clean.
+
+problem: No PDF export path existed.
+fix: Implemented fallback approach from spec. export_pdf Tauri command writes HTML (generated from Task 12's buildHtmlDocument) to the OS temp directory, opens it with the system default browser via cmd /c start, then shows a native info dialog: "Press Ctrl+P → set destination to Save as PDF → Save". Wired Export PDF in CommandPalette. The silent WebView2 PrintToPdf path was not viable without tauri-plugin-shell or a custom plugin — the fallback approach is reliable and spec-approved.
+reason: Task 13 spec. tauri-plugin-shell not in deps; Tauri v2 has no built-in silent PDF save API without it.
+result: Ctrl+P → Export PDF opens the document in the browser with a clear instruction dialog. Zero type errors, Rust check clean.
+
+---
+
+## 2026-05-30 — Task 12 Export to HTML
+
+problem: No way to export a markdown file as a standalone HTML document.
+fix: Created src/lib/utils/htmlExport.ts with buildHtmlDocument() (renders markdown-it output into a complete self-contained HTML page with inline CSS — no CDN, no scripts) and htmlDefaultName() helper. Added export_html Tauri command that opens a native save dialog (.html filter) and writes the file. Wired Export HTML in CommandPalette. HTML template: 800px centered column, system sans-serif, light gray code blocks, bordered tables, readable line-height.
+reason: Task 12 spec.
+result: Ctrl+P → Export HTML opens native save dialog defaulting to currentfile.html. Output opens in any browser with correct heading, paragraph, code block, and table rendering. Zero type errors, Rust check clean.
+
+---
+
+## 2026-05-30 — Task 11 Bug Fixes: confirm dialog and markdown preview guard
+
+problem 1: window.confirm() is auto-answered true in Tauri v2 WebView2 without showing a dialog, so the tab switched without asking the user.
+fix: Added show_confirm Tauri command using tauri_plugin_dialog blocking_show() with YesNo buttons. Replaced confirm() call in saveTabAs with await showConfirm().
+reason: Web dialogs (alert/confirm/prompt) are suppressed in Tauri WebView2.
+
+problem 2: MarkdownPreview showed "Not a markdown file" for non-.md files in split/preview mode instead of hiding.
+fix: Added isMarkdown($activeTab?.name) guard in AppShell.svelte before rendering MarkdownPreview. For preview mode with a non-.md file, EditorPane renders instead so the content area is never empty.
+reason: Preview zone is meaningless for non-markdown files. HelperPanel in the right aside already provides useful info.
+
+result: Save As shows a native Yes/No dialog before switching tabs. Non-md files in split/preview mode show the editor with HelperPanel, no "Not a markdown file" message. Zero type errors, Rust check clean.
+
+---
+
+## 2026-05-30 — Task 11 Save As any format
+
+problem: No way to save the current buffer to a new filename or extension. New files created with Ctrl+N had no path and Ctrl+S silently did nothing for them.
+fix: Added save_file_as Tauri command (opens native save dialog, writes content, returns chosen path). Added saveTabAs() to fileStore.ts — on success it shows a native confirm asking to switch to the new file: YES closes the old tab and opens a new one at the new path; NO leaves both tabs as-is. Updated saveTab() to route pathless tabs to saveTabAs(). Wired Ctrl+Shift+A in AppShell.svelte. Un-stubbed Save As in CommandPalette.
+reason: Task 11 spec. Required for new-file workflow to be complete.
+result: Ctrl+Shift+A and Command Palette Save As both open the native dialog. Any filename/extension is accepted. Switch prompt works correctly. Zero type errors, Rust check clean.
+
+---
+
+## 2026-05-30 — Task 10 Bug Fixes: font propagation and missing fonts
+
+problem 1: JetBrains Mono and Fira Code were not installed on the system, so those dropdown options looked identical to Consolas/monospace. Problem 2: Font size, family, and line-height changes only affected the CodeMirror editor. All other UI zones (sidebar, tabs, status bar, preview, info panel) had hardcoded px font-sizes and a hardcoded font-family string in MarkdownPreview.
+fix: Added Google Fonts CDN @import for JetBrains Mono and Fira Code in app.css. Replaced the hardcoded font-family string in MarkdownPreview.svelte with var(--font-family) and updated font-size/line-height to var(--font-size)/var(--line-height). Updated every hardcoded font-size in EditorTabs, StatusBar, FileTree, HelperPanel, and WorkspaceSettings to use calc(var(--font-size) * N) so visual hierarchy scales with the font-size slider.
+reason: Font-family and font-size changes must propagate to all UI zones, not just the editor.
+result: All five dropdown fonts are now visually distinct. Font size slider, font family dropdown, and line height buttons affect the full app UI. Zero type errors.
+
+---
+
+## 2026-05-30 — Task 10 Font and display settings
+
+problem: Font size, font family, and line height were hardcoded in codemirror.ts and app.css with no way for the user to change them. AppSettings had no font fields and was not persisted.
+fix: Added fontFamily and lineHeight fields to AppSettings. Added load_settings and save_settings Tauri commands (persisted to %APPDATA%\TinkerPad\settings.json). Font properties moved from tinkerpadBase into a per-editor Compartment that reconfigures on settings change. Settings panel (WorkspaceSettings.svelte) now has a Display section with font size slider (12-24px), font family dropdown (5 options), and line height buttons (Compact/Normal/Relaxed). App.svelte applies --font-family, --font-size, --line-height to :root so the full UI reflects changes immediately.
+reason: Phase 2 Task 10 spec requirement. Users need to customize display settings for daily-driver use.
+result: Font size, family, and line height now configurable from Settings. Changes apply live to both the CodeMirror editor and the full app UI. Settings persist across restarts. Zero type errors. Rust check clean.
+
+---
+
+## 2026-05-30 — KI-005 Clean up searchOpen store
+
+problem: uiStore.ts exported searchOpen writable<boolean> that was never read or written outside the store declaration.
+fix: Removed the store. Added a comment in uiStore.ts explaining the decision.
+reason: CodeMirror manages its own search panel state internally via basicSetup. Ctrl+F / Ctrl+H delegate directly to the CM panel; no Svelte overlay exists or is planned.
+result: Dead export gone. Zero type errors. TECHNICAL.md, KNOWN_ISSUES.md, and CODEX_TASKS.md updated to reflect resolved status.

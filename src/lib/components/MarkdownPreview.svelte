@@ -1,0 +1,162 @@
+<script lang="ts">
+  import { activeTab } from '../stores/fileStore'
+  import { renderMarkdown } from '../utils/markdown'
+  import { isMarkdown } from '../utils/fileTypes'
+</script>
+
+<div class="preview-pane" inert>
+  {#if !$activeTab}
+    <div class="empty-state"><p>No file open.</p></div>
+  {:else if !isMarkdown($activeTab.name)}
+    <div class="empty-state"><p>Not a markdown file.</p></div>
+  {:else}
+    <div class="preview-content">
+      {@html renderMarkdown($activeTab.content)}
+    </div>
+  {/if}
+</div>
+
+<style>
+  .preview-pane {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    background: var(--bg-panel);
+    min-width: 0;
+  }
+
+  .empty-state {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+  }
+
+  .empty-state p {
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+
+  .preview-content {
+    padding: 24px 32px;
+    max-width: 800px;
+    width: 100%;
+    color: var(--text-primary);
+    font-family: var(--font-family);
+    font-size: var(--font-size);
+    line-height: var(--line-height);
+  }
+
+  /* Headings */
+  .preview-content :global(h1),
+  .preview-content :global(h2),
+  .preview-content :global(h3),
+  .preview-content :global(h4),
+  .preview-content :global(h5),
+  .preview-content :global(h6) {
+    color: var(--text-primary);
+    margin: 1.4em 0 0.5em;
+    line-height: 1.3;
+    font-weight: 600;
+  }
+  .preview-content :global(h1) { font-size: 1.8em; border-bottom: 1px solid var(--border); padding-bottom: 0.3em; }
+  .preview-content :global(h2) { font-size: 1.4em; border-bottom: 1px solid var(--border); padding-bottom: 0.2em; }
+  .preview-content :global(h3) { font-size: 1.15em; }
+  .preview-content :global(h4) { font-size: 1em; color: var(--text-secondary); }
+
+  /* Paragraphs and spacing */
+  .preview-content :global(p) { margin: 0.8em 0; }
+  .preview-content :global(p:first-child) { margin-top: 0; }
+
+  /* Links */
+  .preview-content :global(a) { color: var(--accent); text-decoration: none; }
+  .preview-content :global(a:hover) { text-decoration: underline; }
+
+  /* Inline code */
+  .preview-content :global(code) {
+    background: var(--bg-base);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 1px 5px;
+    font-size: 0.9em;
+    color: #e06c75;
+  }
+
+  /* Code blocks */
+  .preview-content :global(pre) {
+    background: var(--bg-base);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 1em 0;
+  }
+  .preview-content :global(pre code) {
+    background: none;
+    border: none;
+    padding: 0;
+    color: var(--text-primary);
+    font-size: calc(var(--font-size) * 0.875);
+  }
+
+  /* Blockquote */
+  .preview-content :global(blockquote) {
+    border-left: 3px solid var(--accent);
+    margin: 1em 0;
+    padding: 4px 16px;
+    color: var(--text-secondary);
+    background: var(--bg-base);
+    border-radius: 0 4px 4px 0;
+  }
+  .preview-content :global(blockquote p) { margin: 0.3em 0; }
+
+  /* Lists */
+  .preview-content :global(ul),
+  .preview-content :global(ol) { padding-left: 1.6em; margin: 0.6em 0; }
+  .preview-content :global(li) { margin: 0.25em 0; }
+  .preview-content :global(li p) { margin: 0.2em 0; }
+
+  /* Task lists */
+  .preview-content :global(input[type="checkbox"]) {
+    margin-right: 6px;
+    accent-color: var(--accent);
+  }
+
+  /* Tables */
+  .preview-content :global(table) {
+    border-collapse: collapse;
+    width: 100%;
+    margin: 1em 0;
+    font-size: calc(var(--font-size) * 0.875);
+  }
+  .preview-content :global(th),
+  .preview-content :global(td) {
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    text-align: left;
+  }
+  .preview-content :global(th) {
+    background: var(--bg-hover);
+    color: var(--text-secondary);
+    font-weight: 600;
+  }
+  .preview-content :global(tr:nth-child(even) td) { background: #15161780; }
+
+  /* Horizontal rule */
+  .preview-content :global(hr) {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 1.5em 0;
+  }
+
+  /* Images */
+  .preview-content :global(img) {
+    max-width: 100%;
+    border-radius: 4px;
+  }
+
+  /* Strong / em */
+  .preview-content :global(strong) { color: var(--text-primary); font-weight: 600; }
+  .preview-content :global(em) { color: var(--text-secondary); }
+</style>

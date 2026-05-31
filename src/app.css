@@ -1,0 +1,40 @@
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Fira+Code:wght@400;600&display=swap');
+
+:root {
+  --bg-base: #111213;
+  --bg-panel: #1a1b1c;
+  --bg-hover: #222324;
+  --border: #2a2b2c;
+  --text-primary: #e8e8e8;
+  --text-secondary: #888;
+  --text-muted: #555;
+  --accent: #c0392b;
+  --accent-soft: #922b21;
+  --tab-active: #1f2021;
+  --status-bg: #0e0f10;
+  /* Display settings — overridden at runtime by App.svelte when settings load */
+  --font-family: 'Consolas', 'Cascadia Code', monospace;
+  --font-size: 14px;
+  --line-height: 1.6;
+  font-family: var(--font-family);
+  font-size: var(--font-size);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body, #app {
+  height: 100%;
+  width: 100%;
+}
+
+body {
+  background: var(--bg-base);
+  color: var(--text-primary);
+  height: 100vh;
+  overflow: hidden;
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+}
