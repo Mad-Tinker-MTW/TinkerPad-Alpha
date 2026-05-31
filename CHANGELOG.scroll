@@ -1,3 +1,10 @@
+## 2026-05-30 — Task 15 Context Menu Fix + Parent Directory Navigation
+
+problem: All context menu actions (Rename, New File, New Folder, Delete, Copy Path, Open in Explorer) did nothing. File tree had no way to navigate back to parent folders.
+fix: ContextMenu.svelte `act()` called `onclose()` before `fn()`, setting `ctxMenu = null` before any handler ran. All handlers guard with `if (!ctxMenu) return`, so every action bailed immediately. Swapped order to `fn()` then `onclose()`. Added `getParentDir()` + `navigateUp()` to FileTree.svelte and a ".." button above the file list that navigates to the parent folder.
+reason: Race between close-sets-null and handler-reads-null. Parent nav was missing from Phase 1 and Phase 2.
+result: All six context menu actions work. ".." button appears when a folder is open and is not a drive root. Zero type errors.
+
 ## 2026-05-30 — Task 13 Export to PDF — REMOVED
 
 problem: All viable Windows PDF export paths were evaluated and rejected: Start-Process -Verb PrintTo does not print silently, System.Drawing has no PDF output, headless Edge is fragile (path variance, flag instability). The previous browser-open fallback was redundant with Export HTML.

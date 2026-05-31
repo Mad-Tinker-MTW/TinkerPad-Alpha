@@ -86,6 +86,22 @@
     return path.split(/[\\/]/).filter(Boolean).at(-1) ?? path
   }
 
+  function getParentDir(path: string): string | null {
+    const lastSep = Math.max(path.lastIndexOf('\\'), path.lastIndexOf('/'))
+    if (lastSep <= 0) return null
+    const parent = path.slice(0, lastSep)
+    // Stop at drive root (e.g. "Q:")
+    if (/^[A-Za-z]:$/.test(parent)) return null
+    return parent
+  }
+
+  async function navigateUp() {
+    const parent = getParentDir($currentFolder ?? '')
+    if (!parent) return
+    expanded = new Set()
+    await openFolder(parent)
+  }
+
   // ── Context menu ─────────────────────────────────────────────────────────
 
   function handleContextMenu(e: MouseEvent, node: FileNode) {
@@ -235,6 +251,12 @@
       <div class="state-msg error">{$treeError}</div>
 
     {:else if $fileTree.length > 0}
+      {#if $currentFolder && getParentDir($currentFolder)}
+        <button class="parent-nav-btn" onclick={navigateUp} title={getParentDir($currentFolder) ?? ''}>
+          <span class="chevron">▸</span>
+          <span class="node-name">..</span>
+        </button>
+      {/if}
       <ul class="node-list root">
         {#each $fileTree as node (node.path)}
           {@render treeNode(node, 0)}
@@ -242,6 +264,12 @@
       </ul>
 
     {:else if $currentFolder}
+      {#if getParentDir($currentFolder)}
+        <button class="parent-nav-btn" onclick={navigateUp} title={getParentDir($currentFolder) ?? ''}>
+          <span class="chevron">▸</span>
+          <span class="node-name">..</span>
+        </button>
+      {/if}
       <div class="state-msg">Empty folder.</div>
 
     {:else}
@@ -343,7 +371,8 @@
   .filetree {
     display: flex;
     flex-direction: column;
-    height: 100%;
+    flex: 1;
+    min-height: 0;
     overflow: hidden;
   }
 
@@ -573,4 +602,28 @@
 
   .recent-item:hover { color: var(--text-primary); background: var(--bg-hover); }
   .recent-item.active { color: var(--accent); }
+
+  /* ── Parent directory navigation ── */
+  .parent-nav-btn {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    width: 100%;
+    background: none;
+    border: none;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-muted);
+    font-size: calc(var(--font-size) * 0.875);
+    font-family: inherit;
+    cursor: pointer;
+    padding: 3px 10px 3px 12px;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
+  .parent-nav-btn:hover {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+  }
 </style>

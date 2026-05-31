@@ -42,8 +42,8 @@
   })
 
   function act(fn: () => void) {
-    onclose()
     fn()
+    onclose()
   }
 </script>
 

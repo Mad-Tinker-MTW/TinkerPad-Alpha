@@ -146,7 +146,11 @@
      .app-shell { height: 100vh; display: flex; flex-direction: column; }
      .main-area { flex: 1; display: flex; min-height: 0; }
      .center { flex: 1; display: flex; flex-direction: column; min-height: 0; }
-     Any change to these breaks the layout. Do not touch them. */
+     Any change to these breaks the layout. Do not touch them.
+     ADDITIONAL RULE: flex children must use flex: 1; min-height: 0
+     NOT height: 100% - height: 100% fails in WebView2 when parent
+     height comes from flex algorithm. This applies to ALL components
+     that are flex children: FileTree, EditorPane, HelperPanel, etc. */
 
   .app-shell {
     display: flex;
