@@ -899,6 +899,121 @@ pub fn save_runner_config(app: AppHandle, runners: Vec<RunnerEntry>) -> Result<(
     fs::write(&path, content).map_err(|e| format!("Failed to write runner config: {}", e))
 }
 
+// --- vault: wikilinks and backlinks ---
+
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct WikilinkTarget {
+    pub name: String,
+    pub path: String,
+}
+
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct BacklinkResult {
+    pub file_path: String,
+    pub file_name: String,
+    pub line_number: usize,
+    pub line_content: String,
+}
+
+#[tauri::command]
+pub fn get_wikilink_targets(folder_path: String) -> Result<Vec<WikilinkTarget>, String> {
+    let mut targets = Vec::new();
+    collect_md_files(Path::new(&folder_path), &mut targets);
+    targets.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
+    Ok(targets)
+}
+
+fn collect_md_files(dir: &Path, targets: &mut Vec<WikilinkTarget>) {
+    let entries = match fs::read_dir(dir) {
+        Ok(e) => e,
+        Err(_) => return,
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let name = match path.file_name().and_then(|n| n.to_str()) {
+            Some(n) => n.to_string(),
+            None => continue,
+        };
+        if name.starts_with('.') { continue; }
+        if path.is_dir() {
+            if SKIP_SEARCH_DIRS.contains(&name.as_str()) { continue; }
+            collect_md_files(&path, targets);
+        } else if path.is_file() {
+            let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
+            if ext == "md" {
+                let stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or("").to_string();
+                targets.push(WikilinkTarget {
+                    name: stem,
+                    path: path.to_string_lossy().to_string(),
+                });
+            }
+        }
+    }
+}
+
+#[tauri::command]
+pub fn get_backlinks(folder_path: String, file_path: String) -> Result<Vec<BacklinkResult>, String> {
+    let target_stem = Path::new(&file_path)
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or("")
+        .to_string();
+
+    if target_stem.is_empty() {
+        return Ok(Vec::new());
+    }
+
+    let pattern = format!("[[{}]]", target_stem);
+    let mut results = Vec::new();
+    scan_for_backlinks(Path::new(&folder_path), &file_path, &pattern, &mut results);
+    Ok(results)
+}
+
+fn scan_for_backlinks(
+    dir: &Path,
+    exclude_path: &str,
+    pattern: &str,
+    results: &mut Vec<BacklinkResult>,
+) {
+    let entries = match fs::read_dir(dir) {
+        Ok(e) => e,
+        Err(_) => return,
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let name = match path.file_name().and_then(|n| n.to_str()) {
+            Some(n) => n.to_string(),
+            None => continue,
+        };
+        if name.starts_with('.') { continue; }
+        if path.is_dir() {
+            if SKIP_SEARCH_DIRS.contains(&name.as_str()) { continue; }
+            scan_for_backlinks(&path, exclude_path, pattern, results);
+        } else if path.is_file() {
+            let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
+            if ext != "md" { continue; }
+            let path_str = path.to_string_lossy().to_string();
+            if path_str == exclude_path { continue; }
+            let content = match fs::read_to_string(&path) {
+                Ok(c) => c,
+                Err(_) => continue,
+            };
+            for (idx, line) in content.lines().enumerate() {
+                if line.contains(pattern) {
+                    results.push(BacklinkResult {
+                        file_path: path_str.clone(),
+                        file_name: name.clone(),
+                        line_number: idx + 1,
+                        line_content: line.to_string(),
+                    });
+                }
+            }
+        }
+    }
+}
+
 // --- search_in_folder ---
 
 #[derive(Serialize, Clone)]

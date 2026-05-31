@@ -23,3 +23,8 @@
 ## KI-001: Split mode focus (DONE)
 ## KI-007: Keyboard accessibility pass (DONE)
 ## KI-008: Runner config user override in settings (DONE)
+## KI-009: Ctrl+W dirty tab confirmation (DONE)
+## Task 17: Language keyword autocomplete (DONE)
+## Task 18: Emmet for HTML and CSS (DONE)
+## Task 19: Folder-wide search (DONE)
+## Task 20: Vault mode - wikilinks, tags, backlinks (DONE)

@@ -47,6 +47,18 @@ export interface SearchMatch {
   matchEnd: number
 }
 
+export interface WikilinkTarget {
+  name: string
+  path: string
+}
+
+export interface BacklinkResult {
+  filePath: string
+  fileName: string
+  lineNumber: number
+  lineContent: string
+}
+
 export interface AppSettings {
   theme: 'dark'
   fontSize: number

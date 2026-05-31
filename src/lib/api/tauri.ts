@@ -1,5 +1,5 @@
 import { invoke } from '@tauri-apps/api/core'
-import type { AppSettings, FileNode, RunnerEntry, SearchMatch, Workspace } from '../types/app'
+import type { AppSettings, BacklinkResult, FileNode, RunnerEntry, SearchMatch, Workspace, WikilinkTarget } from '../types/app'
 
 export async function openFolderDialog(): Promise<string | null> {
   return invoke<string | null>('open_folder_dialog')
@@ -91,6 +91,14 @@ export async function loadRunnerConfig(): Promise<RunnerEntry[]> {
 
 export async function saveRunnerConfig(runners: RunnerEntry[]): Promise<void> {
   return invoke('save_runner_config', { runners })
+}
+
+export async function getWikilinkTargets(folderPath: string): Promise<WikilinkTarget[]> {
+  return invoke<WikilinkTarget[]>('get_wikilink_targets', { folderPath })
+}
+
+export async function getBacklinks(folderPath: string, filePath: string): Promise<BacklinkResult[]> {
+  return invoke<BacklinkResult[]>('get_backlinks', { folderPath, filePath })
 }
 
 export async function searchInFolder(

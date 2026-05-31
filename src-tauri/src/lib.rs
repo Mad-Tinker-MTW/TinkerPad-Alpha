@@ -85,6 +85,8 @@ pub fn run() {
             commands::load_runner_config,
             commands::save_runner_config,
             commands::search_in_folder,
+            commands::get_wikilink_targets,
+            commands::get_backlinks,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

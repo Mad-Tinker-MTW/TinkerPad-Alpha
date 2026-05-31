@@ -1,16 +1,74 @@
 <script lang="ts">
-  import { activeTab } from '../stores/fileStore'
-  import { renderMarkdown } from '../utils/markdown'
-  import { isMarkdown } from '../utils/fileTypes'
+  import { get } from 'svelte/store'
+  import { activeTab, openTabs, activeTabId } from '../stores/fileStore'
+  import { currentFolder, wikilinkTargets } from '../stores/workspaceStore'
+  import { renderMarkdown, setWikilinkTargets } from '../utils/markdown'
+  import { isMarkdown, getLanguage } from '../utils/fileTypes'
+  import { readFile } from '../api/tauri'
+
+  // Keep markdown-it wikilink plugin in sync with workspace targets
+  $effect(() => {
+    setWikilinkTargets($wikilinkTargets)
+  })
+
+  // Open the file named by a [[wikilink]] click
+  async function openWikilink(targetName: string) {
+    const targets = get(wikilinkTargets)
+    const match = targets.find(t => t.name.toLowerCase() === targetName.toLowerCase())
+    if (!match) return
+
+    const existing = get(openTabs).find(t => t.path === match.path)
+    if (existing) {
+      activeTabId.set(existing.id)
+      return
+    }
+
+    try {
+      const content = await readFile(match.path)
+      const fileName = match.path.split(/[\\/]/).at(-1) ?? match.name + '.md'
+      const id = crypto.randomUUID()
+      openTabs.update(tabs => [
+        ...tabs,
+        { id, path: match.path, name: fileName, content, savedContent: content, dirty: false, language: getLanguage(fileName) },
+      ])
+      activeTabId.set(id)
+    } catch (e) {
+      console.error('Failed to open wikilink:', e)
+    }
+  }
+
+  function handleMouseDown(e: MouseEvent) {
+    // Prevent focus steal when clicking a wikilink button
+    if ((e.target as HTMLElement).classList.contains('wikilink')) {
+      e.preventDefault()
+    }
+  }
+
+  function handleClick(e: MouseEvent) {
+    const el = e.target as HTMLElement
+    if (!el.classList.contains('wikilink')) return
+    e.preventDefault()
+    const targetName = el.dataset.wikilink
+    if (targetName) void openWikilink(targetName)
+  }
 </script>
 
-<div class="preview-pane" inert>
+<!-- No inert: wikilink clicks must reach the handler.
+     onmousedown prevents focus steal for wikilink buttons specifically.
+     The interactive elements are <button> elements rendered inside the HTML. -->
+<div class="preview-pane">
   {#if !$activeTab}
     <div class="empty-state"><p>No file open.</p></div>
   {:else if !isMarkdown($activeTab.name)}
     <div class="empty-state"><p>Not a markdown file.</p></div>
   {:else}
-    <div class="preview-content">
+    <div
+      class="preview-content"
+      role="document"
+      onmousedown={handleMouseDown}
+      onclick={handleClick}
+      onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') handleClick(e as unknown as MouseEvent) }}
+    >
       {@html renderMarkdown($activeTab.content)}
     </div>
   {/if}
@@ -72,6 +130,25 @@
   /* Links */
   .preview-content :global(a) { color: var(--accent); text-decoration: none; }
   .preview-content :global(a:hover) { text-decoration: underline; }
+
+  /* Wikilinks */
+  .preview-content :global(.wikilink) {
+    background: none;
+    border: none;
+    color: var(--accent);
+    cursor: pointer;
+    font: inherit;
+    padding: 0;
+    text-decoration: underline;
+    text-decoration-style: dotted;
+  }
+  .preview-content :global(.wikilink:hover) {
+    text-decoration-style: solid;
+  }
+  .preview-content :global(.wikilink-broken) {
+    color: #e06c75;
+    text-decoration-color: #e06c75;
+  }
 
   /* Inline code */
   .preview-content :global(code) {

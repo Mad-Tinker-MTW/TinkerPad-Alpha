@@ -1,11 +1,12 @@
 import { writable, get } from 'svelte/store'
-import type { FileNode, Workspace } from '../types/app'
+import type { FileNode, Workspace, WikilinkTarget } from '../types/app'
 import {
   readDirectory,
   getRecentFolders,
   setRecentFolders,
   loadWorkspaces as loadWorkspacesApi,
   saveWorkspaces,
+  getWikilinkTargets,
 } from '../api/tauri'
 
 export const currentFolder = writable<string | null>(null)
@@ -15,14 +16,19 @@ export const activeWorkspace = writable<Workspace | null>(null)
 export const recentFolders = writable<string[]>([])
 export const treeError = writable<string | null>(null)
 export const treeLoading = writable<boolean>(false)
+export const wikilinkTargets = writable<WikilinkTarget[]>([])
 
 export async function openFolder(path: string): Promise<void> {
   treeError.set(null)
   treeLoading.set(true)
   try {
-    const tree = await readDirectory(path)
+    const [tree, targets] = await Promise.all([
+      readDirectory(path),
+      getWikilinkTargets(path).catch(() => [] as WikilinkTarget[]),
+    ])
     currentFolder.set(path)
     fileTree.set(tree)
+    wikilinkTargets.set(targets)
     addRecentFolder(path)
   } catch (e) {
     treeError.set(String(e))

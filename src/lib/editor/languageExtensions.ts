@@ -1,6 +1,7 @@
 import { type Extension } from '@codemirror/state'
 import { markdown } from '@codemirror/lang-markdown'
 import { snippetCompletionSource } from './markdownSnippets'
+import { wikilinkCompletionSource } from './wikilinkAutocomplete'
 import { javascript } from '@codemirror/lang-javascript'
 import { json } from '@codemirror/lang-json'
 import { html } from '@codemirror/lang-html'
@@ -15,7 +16,11 @@ export function getLanguageExtension(lang: string): Extension {
   switch (lang) {
     case 'markdown': {
       const l = markdown()
-      return [l, l.language.data.of({ autocomplete: snippetCompletionSource })]
+      return [
+        l,
+        l.language.data.of({ autocomplete: snippetCompletionSource }),
+        l.language.data.of({ autocomplete: wikilinkCompletionSource }),
+      ]
     }
     case 'javascript': {
       const l = javascript()
