@@ -17,3 +17,6 @@
 ## Task 11: Save As any format (DONE)
 ## Task 12: Export to HTML (DONE)
 ## Task 13: Export to PDF (DONE)
+## Task 14: Code runner with output panel (DONE)
+## Task 15: File tree context menu (DONE)
+## Task 16: Document outline panel (DONE)

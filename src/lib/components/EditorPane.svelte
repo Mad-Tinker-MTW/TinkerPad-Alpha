@@ -5,6 +5,7 @@
   import { getLanguageExtension } from '../editor/languageExtensions'
   import { activeTab, activeTabId, openTabs } from '../stores/fileStore'
   import { settings } from '../stores/settingsStore'
+  import { activeEditorView } from '../stores/editorStore'
 
   let container: HTMLDivElement
   let editor: EditorHandle | null = null
@@ -30,6 +31,7 @@
   function loadTab(tabId: string | null) {
     editor?.view.destroy()
     editor = null
+    activeEditorView.set(null)
     mountedTabId = tabId
     if (!tabId || !container) return
     const tab = get(activeTab)
@@ -42,6 +44,7 @@
       handleChange,
       { fontSize: s.fontSize, fontFamily: s.fontFamily, lineHeight: s.lineHeight }
     )
+    activeEditorView.set(editor.view)
     const c = container
     setTimeout(() => {
       c.querySelector<HTMLElement>('.cm-content')?.focus()
@@ -78,6 +81,7 @@
     unsubContent()
     unsubSettings()
     editor?.view.destroy()
+    activeEditorView.set(null)
   })
 </script>
 

@@ -1,3 +1,10 @@
+## 2026-05-30 — Task 16 Document Outline Panel
+
+problem: HelperPanel Outline section was a stub ("Coming in Task 16").
+fix: Added src/lib/stores/editorStore.ts (activeEditorView writable). EditorPane.svelte sets it on every loadTab and clears it on destroy. HelperPanel.svelte parses H1-H4 headings via /^(#{1,4})\s+(.+)$/gm, renders them as a clickable indented list (12px per level), and on click dispatches EditorView.scrollIntoView to jump the editor to that line. Shows "Open a markdown file." for non-md tabs and "No headings found." when the file has none. Also fixed .helper-panel from height:100% to flex:1; min-height:0 (same WebView2 rule as FileTree).
+reason: Task 16 spec.
+result: Outline updates live as user types, click scrolls editor to heading line, zero type errors.
+
 ## 2026-05-30 — Task 15 Context Menu Fix + Parent Directory Navigation
 
 problem: All context menu actions (Rename, New File, New Folder, Delete, Copy Path, Open in Explorer) did nothing. File tree had no way to navigate back to parent folders.
