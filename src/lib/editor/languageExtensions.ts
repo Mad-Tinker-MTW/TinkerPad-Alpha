@@ -8,22 +8,47 @@ import { css } from '@codemirror/lang-css'
 import { python } from '@codemirror/lang-python'
 import { rust } from '@codemirror/lang-rust'
 import { cpp } from '@codemirror/lang-cpp'
+import { makeLangSource } from './languageKeywords'
 
 export function getLanguageExtension(lang: string): Extension {
   switch (lang) {
     case 'markdown': {
-      const mdLang = markdown()
-      return [mdLang, mdLang.language.data.of({ autocomplete: snippetCompletionSource })]
+      const l = markdown()
+      return [l, l.language.data.of({ autocomplete: snippetCompletionSource })]
     }
-    case 'javascript': return javascript()
-    case 'typescript': return javascript({ typescript: true })
+    case 'javascript': {
+      const l = javascript()
+      return [l, l.language.data.of({ autocomplete: makeLangSource('javascript') })]
+    }
+    case 'typescript': {
+      const l = javascript({ typescript: true })
+      return [l, l.language.data.of({ autocomplete: makeLangSource('typescript') })]
+    }
+    case 'python': {
+      const l = python()
+      return [l, l.language.data.of({ autocomplete: makeLangSource('python') })]
+    }
+    case 'rust': {
+      const l = rust()
+      return [l, l.language.data.of({ autocomplete: makeLangSource('rust') })]
+    }
+    case 'c': {
+      const l = cpp()
+      return [l, l.language.data.of({ autocomplete: makeLangSource('c') })]
+    }
+    case 'cpp': {
+      const l = cpp()
+      return [l, l.language.data.of({ autocomplete: makeLangSource('cpp') })]
+    }
+    case 'html': {
+      const l = html()
+      return [l, l.language.data.of({ autocomplete: makeLangSource('html') })]
+    }
+    case 'css': {
+      const l = css()
+      return [l, l.language.data.of({ autocomplete: makeLangSource('css') })]
+    }
     case 'json': return json()
-    case 'html': return html()
-    case 'css': return css()
-    case 'python': return python()
-    case 'rust': return rust()
-    case 'cpp':
-    case 'c': return cpp()
     default: return []
   }
 }
