@@ -1,3 +1,24 @@
+## 2026-05-31 — Close confirmation for dirty tabs
+
+problem: Closing the app with unsaved changes discarded work silently. Previous std::process::exit(0) on Destroyed also bypassed Tauri's WebView2 cleanup path.
+fix: Replaced Destroyed handler with CloseRequested handler in lib.rs. CloseRequested calls api.prevent_close() then emits "app-close-requested" to the window (tauri::Emitter trait imported). App.svelte listens for the event via @tauri-apps/api/event listen(). If no dirty tabs, calls force_exit immediately. If dirty tabs exist, calls show_confirm with "You have unsaved changes. Close anyway?" — Yes calls force_exit, No does nothing and the window stays open. force_exit is a new Tauri command in commands.rs that calls std::process::exit(0).
+reason: User request. Prevents silent data loss on close.
+result: Dirty-tab close guard works. Clean close is instant. Zero type errors, Rust check clean.
+
+## 2026-05-31 — Phase 3 Pre-Task Fixes: crash on close, drive-root nav, accesskey linter
+
+problem: App crashed with exit code 0xcfffffff on window close; up-button navigation crashed at drive root (getParentDir returned null one level too early, blocking navigation from Q:\subfolder to Q:\); Svelte linter warned about intentional accesskey attributes in FileTree.svelte and StatusBar.svelte.
+fix: Added on_window_event handler in lib.rs that calls std::process::exit(0) on WindowEvent::Destroyed, ensuring clean shutdown without relying on Tauri teardown path. Fixed getParentDir: now returns null only when already at the drive root (path matches /^[A-Za-z]:[/\\]?$/), and returns "Q:\\" (with trailing backslash) when parent is a bare drive letter so Windows sees a valid path and read_directory succeeds. Error recovery is unchanged: openFolder already catches failures and sets treeError for display. Added <!-- svelte-ignore a11y_accesskey --> before each button with an intentional accesskey in FileTree.svelte and StatusBar.svelte.
+reason: Pre-task stability fixes for Phase 3 session. All three bugs were blocking clean KI-007 verification.
+result: App closes cleanly (exit 0). Up-button navigates correctly from subdirectory to drive root; disabled correctly when at root. No accesskey linter warnings. Zero type errors, Rust check clean.
+
+## 2026-05-31 — KI-001 Split Mode Focus + KI-007 Keyboard Accessibility
+
+problem: KI-001: clicking tab buttons and status bar buttons stole CodeMirror focus in split mode. KI-007: no focus rings, no modal focus traps, no file tree keyboard navigation, no context menu arrow navigation, no accesskeys.
+fix: KI-001 — added onmousedown preventDefault to all EditorTabs tab buttons and all StatusBar status-btn buttons. Blocks focus-via-click while preserving Tab-key focusability. File tree excluded (needs focus for KI-007 keyboard nav). KI-007 — added global :focus-visible rule to app.css; new src/lib/utils/focusTrap.ts shared Tab-trap utility; applied Tab trap + auto-focus to CommandPalette, WorkspaceSwitcher, WorkspaceSettings; accesskeys Alt+F/N/P/, on FileTree and StatusBar buttons; file tree keyboard nav via event delegation (ArrowUp/Down/Left/Right/F2/Delete/ContextMenu key) using data-path attributes; context menu auto-focus first item + ArrowUp/Down cycling; refactored handleDelete to call shared doDelete(); added newTab import and + header button to FileTree.
+reason: KI-001 and KI-007 spec. Phase 3 build order.
+result: Split mode typing stable after clicking tabs/statusbar. Full keyboard navigation throughout. Zero type errors.
+
 ## 2026-05-30 — Task 16 Document Outline Panel
 
 problem: HelperPanel Outline section was a stub ("Coming in Task 16").

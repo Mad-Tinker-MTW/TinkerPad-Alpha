@@ -20,3 +20,5 @@
 ## Task 14: Code runner with output panel (DONE)
 ## Task 15: File tree context menu (DONE)
 ## Task 16: Document outline panel (DONE)
+## KI-001: Split mode focus (DONE)
+## KI-007: Keyboard accessibility pass (DONE)

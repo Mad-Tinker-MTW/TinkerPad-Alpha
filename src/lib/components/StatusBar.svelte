@@ -1,7 +1,7 @@
 <script lang="ts">
   import { activeWorkspace } from '../stores/workspaceStore'
   import { activeTab, saveError, saveConfirm } from '../stores/fileStore'
-  import { editorMode, sidebarOpen, rightPanelOpen, settingsOpen, workspaceSwitcherOpen, outputPanelOpen } from '../stores/uiStore'
+  import { editorMode, sidebarOpen, rightPanelOpen, settingsOpen, workspaceSwitcherOpen, outputPanelOpen, commandPaletteOpen } from '../stores/uiStore'
   import { isRunnable, runActiveFile } from '../stores/outputStore'
 
   const modeLabel: Record<string, string> = {
@@ -16,7 +16,7 @@
 
 <div class="status-bar">
   <div class="left">
-    <button class="status-btn" onclick={() => workspaceSwitcherOpen.set(true)} title="Switch workspace (Ctrl+Shift+W)">
+    <button class="status-btn" onmousedown={(e) => e.preventDefault()} onclick={() => workspaceSwitcherOpen.set(true)} title="Switch workspace (Ctrl+Shift+W)">
       {$activeWorkspace?.name ?? 'No Workspace'}
     </button>
     {#if $activeTab}
@@ -37,13 +37,13 @@
         ▶ Run
       </button>
     {/if}
-    <button class="status-btn" onclick={() => outputPanelOpen.update(v => !v)} title="Toggle output panel (Ctrl+`)">
+    <button class="status-btn" onmousedown={(e) => e.preventDefault()} onclick={() => outputPanelOpen.update(v => !v)} title="Toggle output panel (Ctrl+`)">
       Output
     </button>
-    <button class="status-btn" onclick={() => sidebarOpen.update(v => !v)} title="Toggle sidebar">
+    <button class="status-btn" onmousedown={(e) => e.preventDefault()} onclick={() => sidebarOpen.update(v => !v)} title="Toggle sidebar">
       Sidebar
     </button>
-    <button class="status-btn" onclick={() => rightPanelOpen.update(v => !v)} title="Toggle info panel">
+    <button class="status-btn" onmousedown={(e) => e.preventDefault()} onclick={() => rightPanelOpen.update(v => !v)} title="Toggle info panel">
       Info
     </button>
     <button class="status-btn mode-btn" onclick={() => {
@@ -54,7 +54,12 @@
     }} title="Toggle preview mode (Ctrl+\)">
       {modeLabel[$editorMode]}
     </button>
-    <button class="status-btn" onclick={() => settingsOpen.set(true)} title="Settings (Ctrl+,)">
+    <!-- svelte-ignore a11y_accesskey -->
+    <button class="status-btn" onmousedown={(e) => e.preventDefault()} onclick={() => commandPaletteOpen.update(v => !v)} accesskey="p" title="Command palette (Ctrl+P / Alt+P)">
+      ⌘
+    </button>
+    <!-- svelte-ignore a11y_accesskey -->
+    <button class="status-btn" onmousedown={(e) => e.preventDefault()} onclick={() => settingsOpen.set(true)} accesskey="," title="Settings (Ctrl+, / Alt+,)">
       ⚙
     </button>
   </div>

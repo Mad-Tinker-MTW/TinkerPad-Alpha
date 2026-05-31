@@ -25,6 +25,7 @@
         class="tab"
         class:active={tab.id === $activeTabId}
         onclick={() => selectTab(tab.id)}
+        onmousedown={(e) => e.preventDefault()}
         title={tab.path}
       >
         {#if tab.dirty}<span class="dirty">●</span>{/if}

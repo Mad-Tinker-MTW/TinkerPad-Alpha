@@ -1,6 +1,7 @@
 <script lang="ts">
   import { get } from 'svelte/store'
-  import { openTabs, activeTabId } from '../stores/fileStore'
+  import { tick } from 'svelte'
+  import { openTabs, activeTabId, newTab } from '../stores/fileStore'
   import {
     currentFolder,
     fileTree,
@@ -87,11 +88,13 @@
   }
 
   function getParentDir(path: string): string | null {
+    // Already at drive root (e.g. "Q:\" or "Q:/")
+    if (/^[A-Za-z]:[/\\]?$/.test(path)) return null
     const lastSep = Math.max(path.lastIndexOf('\\'), path.lastIndexOf('/'))
     if (lastSep <= 0) return null
     const parent = path.slice(0, lastSep)
-    // Stop at drive root (e.g. "Q:")
-    if (/^[A-Za-z]:$/.test(parent)) return null
+    // Bare drive letter — return drive root with backslash so Windows sees a valid path
+    if (/^[A-Za-z]:$/.test(parent)) return parent + '\\'
     return parent
   }
 
@@ -151,33 +154,7 @@
 
   async function handleDelete() {
     if (!ctxMenu) return
-    const node = ctxMenu.node
-    const msg = node.isDir
-      ? `Delete folder "${node.name}" and all its contents?`
-      : `Delete "${node.name}"?`
-    const confirmed = await showConfirm(msg)
-    if (!confirmed) return
-
-    try {
-      await deletePath(node.path)
-      // Close any tabs inside the deleted path
-      openTabs.update(tabs => {
-        if (node.isDir) {
-          const prefix = node.path.replace(/[\\/]$/, '') + '\\'
-          return tabs.filter(t => !t.path.startsWith(prefix) && t.path !== node.path)
-        }
-        return tabs.filter(t => t.path !== node.path)
-      })
-      // Fix active tab if it was deleted
-      const remaining = get(openTabs)
-      const curActive = get(activeTabId)
-      if (!remaining.find(t => t.id === curActive)) {
-        activeTabId.set(remaining.length > 0 ? remaining[0].id : null)
-      }
-      await refreshTree()
-    } catch (e) {
-      console.error('Delete failed:', e)
-    }
+    await doDelete(ctxMenu.node)
   }
 
   // ── Copy path ─────────────────────────────────────────────────────────────
@@ -230,15 +207,146 @@
       console.error('Create folder failed:', e)
     }
   }
+
+  // ── Delete (shared logic for context menu and keyboard) ───────────────────
+
+  async function doDelete(node: FileNode) {
+    const msg = node.isDir
+      ? `Delete folder "${node.name}" and all its contents?`
+      : `Delete "${node.name}"?`
+    const confirmed = await showConfirm(msg)
+    if (!confirmed) return
+    try {
+      await deletePath(node.path)
+      openTabs.update(tabs => {
+        if (node.isDir) {
+          const prefix = node.path.replace(/[\\/]$/, '') + '\\'
+          return tabs.filter(t => !t.path.startsWith(prefix) && t.path !== node.path)
+        }
+        return tabs.filter(t => t.path !== node.path)
+      })
+      const remaining = get(openTabs)
+      const curActive = get(activeTabId)
+      if (!remaining.find(t => t.id === curActive)) {
+        activeTabId.set(remaining.length > 0 ? remaining[0].id : null)
+      }
+      await refreshTree()
+    } catch (e) {
+      console.error('Delete failed:', e)
+    }
+  }
+
+  // ── Keyboard navigation ───────────────────────────────────────────────────
+
+  let treeEl: HTMLDivElement
+
+  function getAllTreeBtns(): HTMLElement[] {
+    if (!treeEl) return []
+    return Array.from(treeEl.querySelectorAll<HTMLElement>('button.node-btn, button.parent-nav-btn'))
+  }
+
+  function findNodeByPath(nodes: FileNode[], path: string): FileNode | null {
+    for (const node of nodes) {
+      if (node.path === path) return node
+      if (node.isDir && node.children) {
+        const found = findNodeByPath(node.children, path)
+        if (found) return found
+      }
+    }
+    return null
+  }
+
+  // Returns parent path (string), null if target is top-level, undefined if not found
+  function findParentPath(nodes: FileNode[], target: string, parent: string | null = null): string | null | undefined {
+    for (const node of nodes) {
+      if (node.path === target) return parent
+      if (node.isDir && node.children) {
+        const result = findParentPath(node.children, target, node.path)
+        if (result !== undefined) return result
+      }
+    }
+    return undefined
+  }
+
+  async function handleTreeKeydown(e: KeyboardEvent) {
+    const navKeys = ['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'F2', 'Delete', 'ContextMenu']
+    if (!navKeys.includes(e.key)) return
+
+    const allBtns = getAllTreeBtns()
+    const active = document.activeElement as HTMLElement
+    const idx = allBtns.indexOf(active)
+    if (idx === -1) return
+
+    const dataPath = active.dataset.path
+    const node = dataPath ? findNodeByPath($fileTree, dataPath) : null
+
+    switch (e.key) {
+      case 'ArrowDown':
+        e.preventDefault()
+        allBtns[idx + 1]?.focus()
+        break
+      case 'ArrowUp':
+        e.preventDefault()
+        allBtns[idx - 1]?.focus()
+        break
+      case 'ArrowRight':
+        if (!node?.isDir) break
+        e.preventDefault()
+        if (!expanded.has(node.path)) {
+          toggleDir(node.path)
+          await tick()
+          const updated = getAllTreeBtns()
+          const newIdx = updated.findIndex(b => b.dataset.path === node.path)
+          updated[newIdx + 1]?.focus()
+        } else {
+          allBtns[idx + 1]?.focus()
+        }
+        break
+      case 'ArrowLeft':
+        if (!node) break
+        e.preventDefault()
+        if (node.isDir && expanded.has(node.path)) {
+          toggleDir(node.path)
+        } else {
+          const parentPath = findParentPath($fileTree, node.path)
+          if (typeof parentPath === 'string') {
+            allBtns.find(b => b.dataset.path === parentPath)?.focus()
+          }
+        }
+        break
+      case 'F2':
+        if (!node) break
+        e.preventDefault()
+        renamingPath = node.path
+        renameValue = node.name
+        break
+      case 'Delete':
+        if (!node) break
+        e.preventDefault()
+        await doDelete(node)
+        break
+      case 'ContextMenu':
+        if (!node) break
+        e.preventDefault()
+        {
+          const rect = active.getBoundingClientRect()
+          ctxMenu = { x: rect.left, y: rect.bottom, node }
+        }
+        break
+    }
+  }
 </script>
 
-<div class="filetree">
+<div class="filetree" role="tree" tabindex="-1" bind:this={treeEl} onkeydown={handleTreeKeydown}>
   <header class="tree-header">
     <span class="folder-name" title={$currentFolder ?? ''}>
       {$currentFolder ? folderName($currentFolder) : 'No Folder Open'}
     </span>
     <div class="header-actions">
-      <button class="icon-btn" title="Open Folder" onclick={handleOpenFolder}>📁</button>
+      <!-- svelte-ignore a11y_accesskey -->
+      <button class="icon-btn" title="Open Folder (Alt+F)" onclick={handleOpenFolder} accesskey="f">📁</button>
+      <!-- svelte-ignore a11y_accesskey -->
+      <button class="icon-btn" title="New File (Alt+N)" onclick={newTab} accesskey="n">+</button>
       <button class="icon-btn" title="Settings" onclick={() => settingsOpen.set(true)}>⚙</button>
     </div>
   </header>
@@ -332,6 +440,7 @@
         onclick={() => handleFileClick(node)}
         oncontextmenu={(e) => handleContextMenu(e, node)}
         title={node.path}
+        data-path={node.path}
       >
         {#if node.isDir}
           <span class="chevron">{expanded.has(node.path) ? '▾' : '▸'}</span>

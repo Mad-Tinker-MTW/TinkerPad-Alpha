@@ -1,21 +1,33 @@
 # Known Issues
 
-## KI-001: Split Mode Editor Focus (workaround available)
+## KI-001: Split Mode Editor Focus
 
-**Status:** Open  
+**Status:** Resolved  
 **Severity:** Minor
 
-In split mode, clicking outside the editor pane can cause the CodeMirror
-instance to lose keyboard focus. Clicking back into the editor area restores it.
+**Fix applied (Phase 3):**
+- `MarkdownPreview` has `inert` — cannot steal focus at all.
+- DOM order is preview-first, editor-second — editor is the last focusable surface.
+- `onmousedown={e => e.preventDefault()}` added to all tab buttons in `EditorTabs.svelte`
+  and all status buttons in `StatusBar.svelte`. This blocks focus transfer on mouse
+  click while leaving Tab-key focus intact. Standard technique used in text editors.
+- File tree buttons intentionally excluded — KI-007 requires them to accept focus
+  for keyboard navigation.
 
-**Root cause:** The MarkdownPreview pane has `inert` set, so it cannot steal
-focus, but other UI chrome (tabs bar, status bar, sidebar) can.
+**Remaining scope:** File tree items still take focus on click, which is correct
+behaviour for keyboard navigation (KI-007). No further action needed.
 
-**Workaround:** The current DOM order is intentional — preview renders on the
-left, editor on the right. Do not swap this order. With preview on the left,
-the editor is the natural last focusable surface in the layout, which keeps
-focus stable in practice. If the order is reversed (editor left, preview right),
-focus loss becomes more frequent.
+---
+
+## KI-007: Keyboard Accessibility
+
+**Status:** Resolved
+
+- `:focus-visible` outline rule added globally in `app.css` (2px accent-color ring on all interactive elements)
+- Accesskeys: Alt+F open folder (FileTree 📁), Alt+N new file (FileTree + button), Alt+P command palette (StatusBar ⌘), Alt+, settings (StatusBar ⚙)
+- Modal focus traps: `src/lib/utils/focusTrap.ts` shared utility; applied to CommandPalette (Tab blocked), WorkspaceSwitcher (Tab cycle + auto-focus), WorkspaceSettings (Tab cycle + auto-focus)
+- File tree keyboard navigation: Arrow Up/Down (move), Arrow Right (expand dir / enter), Arrow Left (collapse dir / go to parent), F2 (rename inline), Delete (confirm delete), ContextMenu key (open context menu at node position). Handler uses event delegation on `.filetree` div + `data-path` attributes on node buttons.
+- Context menu: auto-focuses first item on open; Arrow Up/Down cycle through items; Escape closes (was already wired).
 
 ---
 

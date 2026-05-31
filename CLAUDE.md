@@ -133,3 +133,7 @@ KI-005  searchOpen store unused. Remove or wire in Phase 2.
 - After each task: list files changed, explain what changed, give run/test instructions
 - Zero type errors required before marking any task done
 - Stack is locked. Do not change framework, runtime, or package manager without explicit approval
+
+## Phase 3
+Build packet: docs/PHASE3_BUILD_PACKET.md
+Read at the start of any Phase 3 session alongside KNOWN_ISSUES.md and docs/TECHNICAL.md.

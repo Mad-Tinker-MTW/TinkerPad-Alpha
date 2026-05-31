@@ -149,6 +149,7 @@
     e.stopPropagation()
 
     if (e.key === 'Escape') { close(); return }
+    if (e.key === 'Tab') { e.preventDefault(); return }
 
     if (e.key === 'ArrowDown') {
       e.preventDefault()

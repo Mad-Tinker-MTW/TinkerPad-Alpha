@@ -1,7 +1,15 @@
 <script lang="ts">
+  import { onMount } from 'svelte'
   import { workspaceSwitcherOpen } from '../stores/uiStore'
   import { workspaces, activeWorkspace } from '../stores/workspaceStore'
   import { settingsOpen } from '../stores/uiStore'
+  import { trapFocus } from '../utils/focusTrap'
+
+  let modalEl: HTMLDivElement
+
+  onMount(() => {
+    modalEl?.querySelector<HTMLElement>('button, [tabindex]:not([tabindex="-1"])')?.focus()
+  })
 
   function select(id: string) {
     const ws = $workspaces.find(w => w.id === id) ?? null
@@ -17,12 +25,13 @@
   }
 
   function handleKeydown(e: KeyboardEvent) {
-    if (e.key === 'Escape') close()
+    if (e.key === 'Escape') { close(); return }
+    trapFocus(e, modalEl)
   }
 </script>
 
 <div class="overlay" role="presentation" onclick={close} onkeydown={handleKeydown}>
-  <div class="modal" onclick={(e) => e.stopPropagation()} onkeydown={handleKeydown} role="dialog" aria-modal="true" aria-label="Switch workspace" tabindex="-1">
+  <div class="modal" bind:this={modalEl} onclick={(e) => e.stopPropagation()} onkeydown={handleKeydown} role="dialog" aria-modal="true" aria-label="Switch workspace" tabindex="-1">
     <div class="modal-header">
       <span class="modal-title">Switch Workspace</span>
       <button class="icon-btn" onclick={close}>×</button>

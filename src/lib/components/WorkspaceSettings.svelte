@@ -1,9 +1,17 @@
 <script lang="ts">
+  import { onMount } from 'svelte'
   import { settingsOpen } from '../stores/uiStore'
   import { workspaces, activeWorkspace, persistWorkspaces } from '../stores/workspaceStore'
   import { settings, persistSettings } from '../stores/settingsStore'
   import { openFolderDialog } from '../api/tauri'
   import type { AppSettings, Workspace } from '../types/app'
+  import { trapFocus } from '../utils/focusTrap'
+
+  let modalEl: HTMLDivElement
+
+  onMount(() => {
+    modalEl?.querySelector<HTMLElement>('button, input, select')?.focus()
+  })
 
   let renamingId: string | null = null
   let renameValue = ''
@@ -15,8 +23,9 @@
   function handleKeydown(e: KeyboardEvent) {
     if (e.key === 'Escape') {
       if (renamingId) { renamingId = null; return }
-      close()
+      close(); return
     }
+    trapFocus(e, modalEl)
   }
 
   async function addWorkspace() {
@@ -68,7 +77,7 @@
 </script>
 
 <div class="overlay" role="presentation" onclick={close} onkeydown={handleKeydown}>
-  <div class="modal" onclick={(e) => e.stopPropagation()} onkeydown={handleKeydown} role="dialog" aria-modal="true" aria-label="Settings" tabindex="-1">
+  <div class="modal" bind:this={modalEl} onclick={(e) => e.stopPropagation()} onkeydown={handleKeydown} role="dialog" aria-modal="true" aria-label="Settings" tabindex="-1">
     <div class="modal-header">
       <span class="modal-title">Settings</span>
       <button class="icon-btn" onclick={close}>×</button>

@@ -27,8 +27,19 @@
   let top = $derived(Math.min(y, window.innerHeight - (isDir ? 196 : 132)))
 
   onMount(() => {
+    // Auto-focus the first item
+    menuEl?.querySelector<HTMLElement>('button.ctx-item')?.focus()
+
     function onKeydown(e: KeyboardEvent) {
-      if (e.key === 'Escape') { e.stopPropagation(); onclose() }
+      if (e.key === 'Escape') { e.stopPropagation(); onclose(); return }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault(); e.stopPropagation()
+        const items = Array.from(menuEl?.querySelectorAll<HTMLElement>('button.ctx-item') ?? [])
+        if (items.length === 0) return
+        const idx = items.indexOf(document.activeElement as HTMLElement)
+        if (e.key === 'ArrowDown') items[(idx + 1) % items.length]?.focus()
+        else items[(idx - 1 + items.length) % items.length]?.focus()
+      }
     }
     function onPointerDown(e: PointerEvent) {
       if (menuEl && !menuEl.contains(e.target as Node)) onclose()

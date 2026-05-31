@@ -1,5 +1,7 @@
 mod commands;
 
+use tauri::Emitter;
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -14,6 +16,26 @@ pub fn run() {
                 )?;
             }
             Ok(())
+        })
+        .on_window_event(|window, event| {
+            match event {
+                tauri::WindowEvent::CloseRequested { api, .. } => {
+                    if commands::EXIT_CONFIRMED.load(std::sync::atomic::Ordering::Relaxed) {
+                        // Close confirmed — let WM_CLOSE → WM_DESTROY proceed normally
+                        return;
+                    }
+                    api.prevent_close();
+                    let _ = window.emit("app-close-requested", ());
+                }
+                tauri::WindowEvent::Destroyed => {
+                    // WRY has called ICoreWebView2Controller::Close() by this point.
+                    // Sleep briefly to let compositor threads finish destroying
+                    // Chrome_WidgetWin_0 windows so UnregisterClass succeeds cleanly.
+                    std::thread::sleep(std::time::Duration::from_millis(100));
+                    std::process::exit(0);
+                }
+                _ => {}
+            }
         })
         .invoke_handler(tauri::generate_handler![
             commands::open_folder_dialog,
@@ -36,6 +58,7 @@ pub fn run() {
             commands::rename_path,
             commands::delete_path,
             commands::open_in_explorer,
+            commands::force_exit,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

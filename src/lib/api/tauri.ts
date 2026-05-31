@@ -80,3 +80,7 @@ export async function deletePath(path: string): Promise<void> {
 export async function openInExplorer(path: string, isDir: boolean): Promise<void> {
   return invoke('open_in_explorer', { path, isDir })
 }
+
+export async function forceExit(): Promise<void> {
+  return invoke('force_exit')
+}

@@ -3,11 +3,14 @@ use std::fs;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 use std::time::{Duration, Instant};
 use tauri::AppHandle;
 use tauri::Manager;
 use tauri_plugin_dialog::DialogExt;
+
+pub static EXIT_CONFIRMED: AtomicBool = AtomicBool::new(false);
 
 const SUPPORTED_EXTENSIONS: &[&str] = &[
     "md", "txt", "json", "csv", "log",
@@ -782,6 +785,17 @@ pub fn open_in_explorer(path: String, is_dir: bool) -> Result<(), String> {
         .spawn()
         .map_err(|e| format!("Failed to open Explorer: {}", e))?;
     Ok(())
+}
+
+// --- force_exit ---
+
+#[tauri::command]
+pub fn force_exit(window: tauri::Window) {
+    EXIT_CONFIRMED.store(true, Ordering::Relaxed);
+    let _ = window.close();
+    // Actual process exit happens in the Destroyed handler in lib.rs
+    // after WRY calls ICoreWebView2Controller::Close() and Chrome_WidgetWin_0
+    // windows are torn down through the normal WM_DESTROY path.
 }
 
 // --- settings ---
