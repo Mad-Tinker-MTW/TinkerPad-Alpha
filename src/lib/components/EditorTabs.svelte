@@ -1,18 +1,13 @@
 <script lang="ts">
-  import { openTabs, activeTabId } from '../stores/fileStore'
+  import { openTabs, activeTabId, closeTab } from '../stores/fileStore'
 
   function selectTab(id: string) {
     activeTabId.set(id)
   }
 
-  function closeTab(id: string, e: Event) {
+  function handleCloseClick(id: string, e: Event) {
     e.stopPropagation()
-    openTabs.update(tabs => tabs.filter(t => t.id !== id))
-    activeTabId.update(current => {
-      if (current !== id) return current
-      const remaining = $openTabs.filter(t => t.id !== id)
-      return remaining.at(-1)?.id ?? null
-    })
+    closeTab(id)
   }
 </script>
 
@@ -32,8 +27,8 @@
         <span class="tab-name">{tab.name}</span>
         <span
           class="close"
-          onclick={(e) => closeTab(tab.id, e)}
-          onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') closeTab(tab.id, e) }}
+          onclick={(e) => handleCloseClick(tab.id, e)}
+          onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') handleCloseClick(tab.id, e) }}
           role="button"
           tabindex="-1"
           aria-label="Close {tab.name}"

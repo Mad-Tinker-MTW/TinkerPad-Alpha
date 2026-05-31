@@ -1,6 +1,8 @@
 mod commands;
 
 use tauri::Emitter;
+#[cfg(target_os = "windows")]
+use tauri::Manager;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -15,6 +17,27 @@ pub fn run() {
                         .build(),
                 )?;
             }
+
+            // Disable WebView2 browser accelerator keys so Ctrl+W and other
+            // browser shortcuts reach our JavaScript keydown handler instead
+            // of being silently consumed by WebView2.
+            #[cfg(target_os = "windows")]
+            {
+                let window = app.get_webview_window("main").unwrap();
+                window.with_webview(|webview| {
+                    use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Settings3;
+                    use windows_core::Interface;
+                    unsafe {
+                        let controller = webview.controller();
+                        let wv2 = controller.CoreWebView2().unwrap();
+                        let settings = wv2.Settings().unwrap();
+                        if let Ok(s3) = settings.cast::<ICoreWebView2Settings3>() {
+                            let _ = s3.SetAreBrowserAcceleratorKeysEnabled(false);
+                        }
+                    }
+                }).unwrap();
+            }
+
             Ok(())
         })
         .on_window_event(|window, event| {

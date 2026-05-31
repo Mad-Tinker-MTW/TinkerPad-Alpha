@@ -22,7 +22,7 @@
     settingsOpen,
     outputPanelOpen
   } from '../stores/uiStore'
-  import { openTabs, activeTabId, activeTab, saveTab, saveAllTabs, saveTabAs, newTab } from '../stores/fileStore'
+  import { openTabs, activeTabId, activeTab, saveTab, saveAllTabs, saveTabAs, newTab, closeTab } from '../stores/fileStore'
   import { openFolder } from '../stores/workspaceStore'
   import { openFolderDialog } from '../api/tauri'
   import { isMarkdown } from '../utils/fileTypes'
@@ -48,6 +48,9 @@
 
       // Open Folder
       if (ctrl && !shift && key === 'o') { e.preventDefault(); openFolderDialog().then(path => { if (path) openFolder(path) }) }
+
+      // Close Tab
+      if (ctrl && !shift && key === 'w') { e.preventDefault(); if ($activeTabId) closeTab($activeTabId) }
 
       // Next Tab (Ctrl+Tab — Tab key has no case, guard against no tabs)
       if (ctrl && e.key === 'Tab') {

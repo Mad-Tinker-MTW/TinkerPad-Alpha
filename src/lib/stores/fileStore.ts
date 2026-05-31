@@ -101,3 +101,26 @@ export async function saveAllTabs(): Promise<void> {
   const dirty = get(openTabs).filter(t => t.dirty)
   await Promise.all(dirty.map(t => saveTab(t.id)))
 }
+
+export async function closeTab(id: string): Promise<void> {
+  const tab = get(openTabs).find(t => t.id === id)
+  if (!tab) return
+
+  if (tab.dirty) {
+    const confirmed = await showConfirm(
+      `Close without saving? Changes to "${tab.name}" will be lost.`
+    )
+    if (!confirmed) return
+  }
+
+  openTabs.update(tabs => {
+    const remaining = tabs.filter(t => t.id !== id)
+    const current = get(activeTabId)
+    if (current === id) {
+      const oldIdx = tabs.findIndex(t => t.id === id)
+      const next = remaining[oldIdx] ?? remaining[oldIdx - 1] ?? null
+      activeTabId.set(next?.id ?? null)
+    }
+    return remaining
+  })
+}
