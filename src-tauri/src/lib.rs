@@ -59,6 +59,8 @@ pub fn run() {
             commands::delete_path,
             commands::open_in_explorer,
             commands::force_exit,
+            commands::load_runner_config,
+            commands::save_runner_config,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

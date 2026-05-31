@@ -34,6 +34,11 @@ export interface RunOutput {
   commandRun: string
 }
 
+export interface RunnerEntry {
+  ext: string
+  command: string
+}
+
 export interface AppSettings {
   theme: 'dark'
   fontSize: number

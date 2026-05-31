@@ -1,5 +1,5 @@
 import { invoke } from '@tauri-apps/api/core'
-import type { AppSettings, FileNode, Workspace } from '../types/app'
+import type { AppSettings, FileNode, RunnerEntry, Workspace } from '../types/app'
 
 export async function openFolderDialog(): Promise<string | null> {
   return invoke<string | null>('open_folder_dialog')
@@ -57,8 +57,8 @@ export async function exportPdf(defaultName: string, html: string): Promise<stri
   return invoke<string | null>('export_pdf', { defaultName, html })
 }
 
-export async function runFile(path: string): Promise<import('../types/app').RunOutput> {
-  return invoke('run_file', { path })
+export async function runFile(path: string, customCommand?: string): Promise<import('../types/app').RunOutput> {
+  return invoke('run_file', { path, customCommand: customCommand ?? null })
 }
 
 export async function createFile(path: string): Promise<void> {
@@ -83,4 +83,12 @@ export async function openInExplorer(path: string, isDir: boolean): Promise<void
 
 export async function forceExit(): Promise<void> {
   return invoke('force_exit')
+}
+
+export async function loadRunnerConfig(): Promise<RunnerEntry[]> {
+  return invoke<RunnerEntry[]>('load_runner_config')
+}
+
+export async function saveRunnerConfig(runners: RunnerEntry[]): Promise<void> {
+  return invoke('save_runner_config', { runners })
 }

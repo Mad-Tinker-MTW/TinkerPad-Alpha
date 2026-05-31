@@ -6,10 +6,11 @@
   import { loadRecentFolders, loadWorkspaces } from './lib/stores/workspaceStore'
   import { settings, loadSettings } from './lib/stores/settingsStore'
   import { hasUnsavedChanges } from './lib/stores/fileStore'
+  import { loadRunners } from './lib/stores/runnerStore'
   import { showConfirm, forceExit } from './lib/api/tauri'
 
   onMount(() => {
-    loadRecentFolders(); loadWorkspaces(); loadSettings()
+    loadRecentFolders(); loadWorkspaces(); loadSettings(); loadRunners()
 
     let unlisten: (() => void) | null = null
     listen('app-close-requested', async () => {

@@ -1,3 +1,10 @@
+## 2026-05-31 — KI-008 Runner config user override
+
+problem: Runner commands for py/js/ts/rs/cpp/c/ps1/bat/html were hardcoded in commands.rs with no way for the user to change them.
+fix: Added RunnerEntry struct and runners.json persistence (load_runner_config / save_runner_config Tauri commands). Modified run_file to accept optional custom_command: if set, expands $FILE and $FILE_NO_EXT and runs via cmd /c, bypassing the built-in logic. Added runnerStore.ts with DEFAULT_RUNNERS map, runnerConfig writable (overrides only), getEffectiveCommand(), loadRunners(), persistRunners(). outputStore.ts now resolves effective command before calling runFile. App.svelte loads runner config on startup. WorkspaceSettings.svelte gains a Runner Config section: table of all nine extensions with current command (override shown in accent color), Edit button for inline editing, Reset button when an override exists. Variables hint shown above the table.
+reason: KI-008 spec.
+result: User can override any runner command in Settings. Overrides persist across sessions. Built-in logic unchanged when no override is set. Zero type errors, Rust check clean.
+
 ## 2026-05-31 — Close confirmation for dirty tabs
 
 problem: Closing the app with unsaved changes discarded work silently. Previous std::process::exit(0) on Destroyed also bypassed Tauri's WebView2 cleanup path.

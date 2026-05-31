@@ -23,6 +23,7 @@ const SUPPORTED_EXTENSIONS: &[&str] = &[
 const RECENT_FOLDERS_FILE: &str = "recent_folders.json";
 const WORKSPACES_FILE: &str = "workspaces.json";
 const SETTINGS_FILE: &str = "settings.json";
+const RUNNERS_FILE: &str = "runners.json";
 const MAX_RECENT: usize = 10;
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -69,6 +70,13 @@ pub struct FileNode {
     pub path: String,
     pub is_dir: bool,
     pub children: Option<Vec<FileNode>>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct RunnerEntry {
+    pub ext: String,
+    pub command: String,
 }
 
 // --- open_folder_dialog ---
@@ -525,7 +533,7 @@ pub struct RunOutput {
 }
 
 #[tauri::command]
-pub fn run_file(path: String) -> Result<RunOutput, String> {
+pub fn run_file(path: String, custom_command: Option<String>) -> Result<RunOutput, String> {
     let file_path = Path::new(&path);
     if !file_path.exists() {
         return Err(format!("File does not exist: {}", path));
@@ -540,6 +548,26 @@ pub fn run_file(path: String) -> Result<RunOutput, String> {
         .unwrap_or("output");
 
     let path_env = enriched_path();
+
+    // User-defined command override: expand $FILE / $FILE_NO_EXT, run via cmd /c
+    if let Some(cmd_template) = custom_command {
+        let path_no_ext = file_path.with_extension("").to_string_lossy().into_owned();
+        let expanded = cmd_template
+            .replace("$FILE", &path)
+            .replace("$FILE_NO_EXT", &path_no_ext);
+        let result = std::process::Command::new("cmd")
+            .args(["/c", &expanded])
+            .env("PATH", &path_env)
+            .current_dir(dir)
+            .output()
+            .map_err(|e| format!("Failed to run command: {}", e))?;
+        return Ok(RunOutput {
+            stdout: String::from_utf8_lossy(&result.stdout).to_string(),
+            stderr: String::from_utf8_lossy(&result.stderr).to_string(),
+            exit_code: result.status.code().unwrap_or(-1),
+            command_run: expanded,
+        });
+    }
 
     let (command_run, result) = match ext {
         "py" => {
@@ -830,4 +858,38 @@ pub fn save_settings(app: AppHandle, settings: AppSettings) -> Result<(), String
     let content = serde_json::to_string_pretty(&settings)
         .map_err(|e| format!("Failed to serialize settings: {}", e))?;
     fs::write(&path, content).map_err(|e| format!("Failed to write settings: {}", e))
+}
+
+// --- runner config ---
+
+fn runners_path(app: &AppHandle) -> Result<PathBuf, String> {
+    let data_dir = app
+        .path()
+        .app_data_dir()
+        .map_err(|e| format!("Cannot resolve app data dir: {}", e))?;
+    Ok(data_dir.join(RUNNERS_FILE))
+}
+
+#[tauri::command]
+pub fn load_runner_config(app: AppHandle) -> Result<Vec<RunnerEntry>, String> {
+    let path = runners_path(&app)?;
+    if !path.exists() {
+        return Ok(Vec::new());
+    }
+    let content = fs::read_to_string(&path)
+        .map_err(|e| format!("Failed to read runner config: {}", e))?;
+    serde_json::from_str(&content)
+        .map_err(|e| format!("Failed to parse runner config: {}", e))
+}
+
+#[tauri::command]
+pub fn save_runner_config(app: AppHandle, runners: Vec<RunnerEntry>) -> Result<(), String> {
+    let path = runners_path(&app)?;
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent)
+            .map_err(|e| format!("Failed to create app data dir: {}", e))?;
+    }
+    let content = serde_json::to_string_pretty(&runners)
+        .map_err(|e| format!("Failed to serialize runner config: {}", e))?;
+    fs::write(&path, content).map_err(|e| format!("Failed to write runner config: {}", e))
 }

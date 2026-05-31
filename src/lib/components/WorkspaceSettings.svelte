@@ -4,8 +4,9 @@
   import { workspaces, activeWorkspace, persistWorkspaces } from '../stores/workspaceStore'
   import { settings, persistSettings } from '../stores/settingsStore'
   import { openFolderDialog } from '../api/tauri'
-  import type { AppSettings, Workspace } from '../types/app'
+  import type { AppSettings, RunnerEntry, Workspace } from '../types/app'
   import { trapFocus } from '../utils/focusTrap'
+  import { runnerConfig, DEFAULT_RUNNERS, persistRunners } from '../stores/runnerStore'
 
   let modalEl: HTMLDivElement
 
@@ -20,9 +21,62 @@
 
   function close() { settingsOpen.set(false) }
 
+  // Runner config editing
+  const ALL_EXTS = ['py', 'js', 'ts', 'rs', 'cpp', 'c', 'ps1', 'bat', 'html']
+
+  let editingExt: string | null = null
+  let editingValue = ''
+
+  function getRunnerCommand(ext: string): string {
+    return $runnerConfig.find(r => r.ext === ext)?.command ?? DEFAULT_RUNNERS[ext] ?? ''
+  }
+
+  function isRunnerOverridden(ext: string): boolean {
+    const entry = $runnerConfig.find(r => r.ext === ext)
+    return entry !== undefined && entry.command !== DEFAULT_RUNNERS[ext]
+  }
+
+  function startEdit(ext: string) {
+    editingExt = ext
+    editingValue = getRunnerCommand(ext)
+  }
+
+  async function commitEdit() {
+    if (!editingExt) return
+    const ext = editingExt
+    editingExt = null
+    const trimmed = editingValue.trim()
+    const defaultCmd = DEFAULT_RUNNERS[ext] ?? ''
+    if (!trimmed || trimmed === defaultCmd) {
+      runnerConfig.update(r => r.filter(e => e.ext !== ext))
+    } else {
+      runnerConfig.update(r => {
+        const idx = r.findIndex(e => e.ext === ext)
+        if (idx >= 0) {
+          const copy = [...r]
+          copy[idx] = { ext, command: trimmed }
+          return copy
+        }
+        return [...r, { ext, command: trimmed }]
+      })
+    }
+    await persistRunners()
+  }
+
+  async function resetRunner(ext: string) {
+    runnerConfig.update(r => r.filter(e => e.ext !== ext))
+    await persistRunners()
+  }
+
+  function handleEditKey(e: KeyboardEvent) {
+    if (e.key === 'Enter') { e.preventDefault(); commitEdit() }
+    if (e.key === 'Escape') { e.stopPropagation(); editingExt = null }
+  }
+
   function handleKeydown(e: KeyboardEvent) {
     if (e.key === 'Escape') {
       if (renamingId) { renamingId = null; return }
+      if (editingExt !== null) { editingExt = null; return }
       close(); return
     }
     trapFocus(e, modalEl)
@@ -162,6 +216,40 @@
         <div class="add-workspace">
           <button class="add-btn" onclick={addWorkspace}>+ Add Workspace</button>
         </div>
+      </section>
+      <section class="settings-section">
+        <div class="section-label">Runner Config</div>
+        <p class="runner-hint"><code>$FILE</code> = full path &nbsp;·&nbsp; <code>$FILE_NO_EXT</code> = path without extension</p>
+        <ul class="runner-list">
+          {#each ALL_EXTS as ext}
+            <li class="runner-row">
+              <code class="runner-ext">.{ext}</code>
+              {#if editingExt === ext}
+                <input
+                  class="runner-input"
+                  bind:value={editingValue}
+                  onkeydown={handleEditKey}
+                  onblur={commitEdit}
+                  use:focusEl
+                />
+              {:else}
+                <span
+                  class="runner-cmd"
+                  class:overridden={isRunnerOverridden(ext)}
+                  title={getRunnerCommand(ext)}
+                >{getRunnerCommand(ext)}</span>
+              {/if}
+              <div class="runner-actions">
+                {#if editingExt !== ext}
+                  <button class="action-btn" onclick={() => startEdit(ext)}>Edit</button>
+                  {#if isRunnerOverridden(ext)}
+                    <button class="action-btn danger" onclick={() => resetRunner(ext)}>Reset</button>
+                  {/if}
+                {/if}
+              </div>
+            </li>
+          {/each}
+        </ul>
       </section>
     </div>
 
@@ -430,5 +518,78 @@
   .close-btn:hover {
     background: var(--bg-hover);
     color: var(--text-primary);
+  }
+
+  /* ── Runner Config ── */
+  .runner-hint {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+  }
+
+  .runner-hint code {
+    color: var(--text-secondary);
+    background: var(--bg-base);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 0 3px;
+    font-family: inherit;
+    font-size: 11px;
+  }
+
+  .runner-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .runner-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--border);
+    min-height: 30px;
+  }
+
+  .runner-ext {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-family: inherit;
+    flex-shrink: 0;
+    width: 36px;
+  }
+
+  .runner-cmd {
+    flex: 1;
+    font-size: 11px;
+    color: var(--text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+  }
+
+  .runner-cmd.overridden {
+    color: var(--accent);
+  }
+
+  .runner-input {
+    flex: 1;
+    min-width: 0;
+    background: var(--bg-base);
+    border: 1px solid var(--accent);
+    border-radius: 2px;
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 11px;
+    padding: 2px 5px;
+    outline: none;
+  }
+
+  .runner-actions {
+    flex-shrink: 0;
+    display: flex;
+    gap: 4px;
   }
 </style>

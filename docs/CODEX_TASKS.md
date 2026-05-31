@@ -22,3 +22,4 @@
 ## Task 16: Document outline panel (DONE)
 ## KI-001: Split mode focus (DONE)
 ## KI-007: Keyboard accessibility pass (DONE)
+## KI-008: Runner config user override in settings (DONE)
