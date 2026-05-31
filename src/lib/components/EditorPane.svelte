@@ -5,7 +5,8 @@
   import { getLanguageExtension } from '../editor/languageExtensions'
   import { activeTab, activeTabId, openTabs } from '../stores/fileStore'
   import { settings } from '../stores/settingsStore'
-  import { activeEditorView } from '../stores/editorStore'
+  import { activeEditorView, pendingScrollLine } from '../stores/editorStore'
+  import { EditorView } from '@codemirror/view'
 
   let container: HTMLDivElement
   let editor: EditorHandle | null = null
@@ -28,6 +29,19 @@
     isHandlingChange = false
   }
 
+  function applyScrollLine(view: EditorView, line: number) {
+    try {
+      const docLine = view.state.doc.line(line)
+      view.dispatch({
+        selection: { anchor: docLine.from },
+        effects: EditorView.scrollIntoView(docLine.from, { y: 'center' }),
+      })
+    } catch {
+      // line number out of range — ignore
+    }
+    pendingScrollLine.set(null)
+  }
+
   function loadTab(tabId: string | null) {
     editor?.view.destroy()
     editor = null
@@ -46,8 +60,11 @@
     )
     activeEditorView.set(editor.view)
     const c = container
+    const editorRef = editor
     setTimeout(() => {
       c.querySelector<HTMLElement>('.cm-content')?.focus()
+      const line = get(pendingScrollLine)
+      if (line !== null) applyScrollLine(editorRef.view, line)
     }, 100)
   }
 
@@ -71,6 +88,12 @@
     editor?.setFontSettings(s.fontSize, s.fontFamily, s.lineHeight)
   })
 
+  // Apply any pending scroll-to-line request when editor is already mounted.
+  const unsubScroll = pendingScrollLine.subscribe(line => {
+    if (!isMounted || !editor || line === null) return
+    applyScrollLine(editor.view, line)
+  })
+
   onMount(() => {
     isMounted = true
     loadTab(get(activeTabId))
@@ -80,6 +103,7 @@
     unsubId()
     unsubContent()
     unsubSettings()
+    unsubScroll()
     editor?.view.destroy()
     activeEditorView.set(null)
   })

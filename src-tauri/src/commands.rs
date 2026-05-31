@@ -20,6 +20,11 @@ const SUPPORTED_EXTENSIONS: &[&str] = &[
     "rs", "java",
 ];
 
+const SKIP_SEARCH_DIRS: &[&str] = &[
+    ".git", "node_modules", "target", ".svelte-kit",
+    "dist", "build", ".next", "__pycache__", ".cache",
+];
+
 const RECENT_FOLDERS_FILE: &str = "recent_folders.json";
 const WORKSPACES_FILE: &str = "workspaces.json";
 const SETTINGS_FILE: &str = "settings.json";
@@ -892,4 +897,126 @@ pub fn save_runner_config(app: AppHandle, runners: Vec<RunnerEntry>) -> Result<(
     let content = serde_json::to_string_pretty(&runners)
         .map_err(|e| format!("Failed to serialize runner config: {}", e))?;
     fs::write(&path, content).map_err(|e| format!("Failed to write runner config: {}", e))
+}
+
+// --- search_in_folder ---
+
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct SearchMatch {
+    pub file_path: String,
+    pub line_number: usize,
+    pub line_content: String,
+    pub match_start: usize,
+    pub match_end: usize,
+}
+
+#[tauri::command]
+pub fn search_in_folder(
+    folder_path: String,
+    query: String,
+    case_sensitive: bool,
+    use_regex: bool,
+) -> Result<Vec<SearchMatch>, String> {
+    if query.is_empty() {
+        return Ok(Vec::new());
+    }
+    let mut results = Vec::new();
+    walk_and_search(Path::new(&folder_path), &query, case_sensitive, use_regex, &mut results)?;
+    Ok(results)
+}
+
+fn walk_and_search(
+    dir: &Path,
+    query: &str,
+    case_sensitive: bool,
+    use_regex: bool,
+    results: &mut Vec<SearchMatch>,
+) -> Result<(), String> {
+    let entries = match fs::read_dir(dir) {
+        Ok(e) => e,
+        Err(_) => return Ok(()),
+    };
+
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let name = match path.file_name().and_then(|n| n.to_str()) {
+            Some(n) => n.to_string(),
+            None => continue,
+        };
+
+        if name.starts_with('.') { continue; }
+
+        if path.is_dir() {
+            if SKIP_SEARCH_DIRS.contains(&name.as_str()) { continue; }
+            walk_and_search(&path, query, case_sensitive, use_regex, results)?;
+        } else if path.is_file() {
+            let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
+            if !SUPPORTED_EXTENSIONS.contains(&ext) { continue; }
+            search_file_content(&path, query, case_sensitive, use_regex, results)?;
+        }
+    }
+    Ok(())
+}
+
+fn search_file_content(
+    path: &Path,
+    query: &str,
+    case_sensitive: bool,
+    use_regex: bool,
+    results: &mut Vec<SearchMatch>,
+) -> Result<(), String> {
+    let content = match fs::read_to_string(path) {
+        Ok(c) => c,
+        Err(_) => return Ok(()),
+    };
+
+    let path_str = path.to_string_lossy().to_string();
+
+    if use_regex {
+        let re = regex::RegexBuilder::new(query)
+            .case_insensitive(!case_sensitive)
+            .build()
+            .map_err(|e| format!("Invalid regex: {}", e))?;
+
+        for (idx, line) in content.lines().enumerate() {
+            for m in re.find_iter(line) {
+                let char_start = line[..m.start()].chars().count();
+                let char_end = char_start + line[m.start()..m.end()].chars().count();
+                results.push(SearchMatch {
+                    file_path: path_str.clone(),
+                    line_number: idx + 1,
+                    line_content: line.to_string(),
+                    match_start: char_start,
+                    match_end: char_end,
+                });
+            }
+        }
+    } else {
+        let query_cmp = if case_sensitive { query.to_string() } else { query.to_lowercase() };
+
+        for (idx, line) in content.lines().enumerate() {
+            let line_cmp = if case_sensitive { line.to_string() } else { line.to_lowercase() };
+            let mut start = 0;
+            while start < line_cmp.len() {
+                match line_cmp[start..].find(&query_cmp) {
+                    None => break,
+                    Some(pos) => {
+                        let byte_start = start + pos;
+                        let char_start = line[..byte_start].chars().count();
+                        let char_end = char_start + query.chars().count();
+                        results.push(SearchMatch {
+                            file_path: path_str.clone(),
+                            line_number: idx + 1,
+                            line_content: line.to_string(),
+                            match_start: char_start,
+                            match_end: char_end,
+                        });
+                        start = byte_start + query_cmp.len();
+                    }
+                }
+            }
+        }
+    }
+    Ok(())
 }

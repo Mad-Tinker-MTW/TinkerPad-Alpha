@@ -39,6 +39,14 @@ export interface RunnerEntry {
   command: string
 }
 
+export interface SearchMatch {
+  filePath: string
+  lineNumber: number
+  lineContent: string
+  matchStart: number
+  matchEnd: number
+}
+
 export interface AppSettings {
   theme: 'dark'
   fontSize: number

@@ -1,5 +1,5 @@
 import { invoke } from '@tauri-apps/api/core'
-import type { AppSettings, FileNode, RunnerEntry, Workspace } from '../types/app'
+import type { AppSettings, FileNode, RunnerEntry, SearchMatch, Workspace } from '../types/app'
 
 export async function openFolderDialog(): Promise<string | null> {
   return invoke<string | null>('open_folder_dialog')
@@ -91,4 +91,13 @@ export async function loadRunnerConfig(): Promise<RunnerEntry[]> {
 
 export async function saveRunnerConfig(runners: RunnerEntry[]): Promise<void> {
   return invoke('save_runner_config', { runners })
+}
+
+export async function searchInFolder(
+  folderPath: string,
+  query: string,
+  caseSensitive: boolean,
+  useRegex: boolean,
+): Promise<SearchMatch[]> {
+  return invoke<SearchMatch[]>('search_in_folder', { folderPath, query, caseSensitive, useRegex })
 }

@@ -2,6 +2,7 @@
   import { onMount } from 'svelte'
   import { get } from 'svelte/store'
   import FileTree from './FileTree.svelte'
+  import SearchPanel from './SearchPanel.svelte'
   import EditorTabs from './EditorTabs.svelte'
   import EditorPane from './EditorPane.svelte'
   import MarkdownPreview from './MarkdownPreview.svelte'
@@ -20,7 +21,8 @@
     commandPaletteOpen,
     workspaceSwitcherOpen,
     settingsOpen,
-    outputPanelOpen
+    outputPanelOpen,
+    sidebarTab,
   } from '../stores/uiStore'
   import { openTabs, activeTabId, activeTab, saveTab, saveAllTabs, saveTabAs, newTab, closeTab } from '../stores/fileStore'
   import { openFolder } from '../stores/workspaceStore'
@@ -67,9 +69,10 @@
       if (ctrl && shift && key === 'w')  { e.preventDefault(); workspaceSwitcherOpen.update(v => !v) }
       if (ctrl && key === 'p')           { e.preventDefault(); commandPaletteOpen.update(v => !v) }
       if (ctrl && e.key === '\\')        { e.preventDefault(); cycleMode() }
-      if (ctrl && shift && key === 'f')  { e.preventDefault(); toggleFocus() }
       if (ctrl && e.key === '`')         { e.preventDefault(); outputPanelOpen.update(v => !v) }
       if (ctrl && shift && key === 'r')  { e.preventDefault(); runActiveFile() }
+      if (ctrl && shift && key === 'e')  { e.preventDefault(); toggleFocus() }
+      if (ctrl && shift && key === 'f')  { e.preventDefault(); sidebarOpen.set(true); sidebarTab.set('search') }
     }
 
     document.addEventListener('keydown', handleKey, { capture: true })
@@ -97,7 +100,23 @@
   <div class="main-area" class:focus-mode={$editorMode === 'focus'}>
     {#if $sidebarOpen && $editorMode !== 'focus'}
       <aside class="sidebar">
-        <FileTree />
+        <div class="sidebar-tabs">
+          <button
+            class="sidebar-tab"
+            class:active={$sidebarTab === 'files'}
+            onclick={() => sidebarTab.set('files')}
+          >Files</button>
+          <button
+            class="sidebar-tab"
+            class:active={$sidebarTab === 'search'}
+            onclick={() => sidebarTab.set('search')}
+          >Search</button>
+        </div>
+        {#if $sidebarTab === 'files'}
+          <FileTree />
+        {:else}
+          <SearchPanel />
+        {/if}
       </aside>
     {/if}
 
@@ -181,6 +200,31 @@
     background: var(--bg-panel);
     overflow: hidden;
   }
+
+  .sidebar-tabs {
+    display: flex;
+    flex-direction: row;
+    flex-shrink: 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .sidebar-tab {
+    flex: 1;
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-family: inherit;
+    font-size: calc(var(--font-size) * 0.8);
+    font-weight: 500;
+    padding: 6px 0;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .sidebar-tab:hover { color: var(--text-secondary); background: var(--bg-hover); }
+  .sidebar-tab.active { color: var(--text-primary); border-bottom-color: var(--accent); }
 
   .center {
     flex: 1;
