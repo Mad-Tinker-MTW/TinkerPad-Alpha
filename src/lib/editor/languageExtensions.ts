@@ -9,6 +9,7 @@ import { python } from '@codemirror/lang-python'
 import { rust } from '@codemirror/lang-rust'
 import { cpp } from '@codemirror/lang-cpp'
 import { makeLangSource } from './languageKeywords'
+import { emmetExtension } from './emmetExtension'
 
 export function getLanguageExtension(lang: string): Extension {
   switch (lang) {
@@ -42,11 +43,11 @@ export function getLanguageExtension(lang: string): Extension {
     }
     case 'html': {
       const l = html()
-      return [l, l.language.data.of({ autocomplete: makeLangSource('html') })]
+      return [l, l.language.data.of({ autocomplete: makeLangSource('html') }), emmetExtension('markup')]
     }
     case 'css': {
       const l = css()
-      return [l, l.language.data.of({ autocomplete: makeLangSource('css') })]
+      return [l, l.language.data.of({ autocomplete: makeLangSource('css') }), emmetExtension('stylesheet')]
     }
     case 'json': return json()
     default: return []
