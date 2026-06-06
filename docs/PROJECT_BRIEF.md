@@ -1,8 +1,9 @@
 # TinkerPad Project Brief
 
 ## Identity
-Local-first Markdown and text editor. Not a VS Code replacement.
+Local-first Markdown and text editor, and the editor/IDE for the TinkerCode language. Not a general-purpose VS Code replacement.
 Typora-style clean writing + Notepad++-style raw power + VS Code-lite helpers.
+TinkerCode support arrives along the roadmap: Phase 2 runs .tkr, Phase 4 adds a language server, Phase 5 adds a TinkerPal AI panel.
 
 ## Target User
 Technical tinkerer working across multiple local drives and machines.

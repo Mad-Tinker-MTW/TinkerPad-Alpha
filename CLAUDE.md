@@ -5,6 +5,9 @@ TinkerPad Alpha is a local-first Markdown and text editor.
 Not a VS Code replacement. Focused writing and text workbench.
 Location: Q:\MTW\TinkerPad Alpha
 
+## Ecosystem Role
+TinkerPad Alpha is the editor and IDE for the TinkerCode language (Q:\MTW\TinkerCode). Markdown and text editing is the foundation; TinkerCode support arrives along the existing roadmap: Phase 2 run_file plus the output panel run .tkr programs, the Phase 4 language server provides TinkerCode syntax and diagnostics, and the Phase 5 AI panel hosts TinkerPal (TinkerCode's resident AI agent). It remains a focused writing and code workbench, not a general-purpose VS Code replacement. The phase-gated items under "What NOT to Build" are deferred, not forbidden, and their purpose is TinkerCode. Confirmed 2026-06-06.
+
 ## Stack (locked, do not change without explicit approval)
 - Tauri v2
 - Svelte + Vite (NOT SvelteKit, NOT React, NOT Electron)

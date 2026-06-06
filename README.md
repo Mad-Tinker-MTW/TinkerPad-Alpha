@@ -1,47 +1,37 @@
-# Svelte + TS + Vite
+# TinkerPad Alpha
 
-This template should help get you started developing with Svelte and TypeScript in Vite.
+The local-first editor and IDE for the TinkerCode language. A focused Markdown and text workbench (Typora-style clean writing plus Notepad++ raw power plus VS Code-lite helpers), not a general-purpose polyglot VS Code replacement.
 
-## Recommended IDE Setup
+Part of the TinkerCode platform ecosystem. Mad Tinker's Workshop / 4Kings Enterprises.
 
-[VS Code](https://code.visualstudio.com/) + [Svelte](https://marketplace.visualstudio.com/items?itemName=svelte.svelte-vscode).
+## Role in the ecosystem
 
-## Need an official Svelte framework?
+TinkerPad Alpha is where you write and run TinkerCode (`.tkr`) programs. Markdown and text editing is the foundation it is built on; TinkerCode support arrives along the phase roadmap:
 
-Check out [SvelteKit](https://github.com/sveltejs/kit#readme), which is also powered by Vite. Deploy anywhere with its serverless-first approach and adapt to various platforms, with out of the box support for TypeScript, SCSS, and Less, and easily-added support for mdsvex, GraphQL, PostCSS, Tailwind CSS, and more.
+- Phase 2: run files (`run_file`) and an output panel, so a `.tkr` program runs from the editor
+- Phase 4: a language server for TinkerCode syntax and diagnostics
+- Phase 5: an AI panel that hosts TinkerPal, TinkerCode's resident AI agent
 
-## Technical considerations
+It stays a focused writing and code workbench, not a VS Code replacement.
 
-**Why use this over SvelteKit?**
+## Stack (locked)
 
-- It brings its own routing solution which might not be preferable for some users.
-- It is first and foremost a framework that just happens to use Vite under the hood, not a Vite app.
+- Tauri v2
+- Svelte + Vite (not SvelteKit)
+- TypeScript
+- CodeMirror 6
+- markdown-it
+- Bun as runtime and package manager (never npm)
 
-This template contains as little as possible to get started with Vite + TypeScript + Svelte, while taking into account the developer experience with regards to HMR and intellisense. It demonstrates capabilities on par with the other `create-vite` templates and is a good starting point for beginners dipping their toes into a Vite + Svelte project.
+## Run
 
-Should you later need the extended capabilities and extensibility provided by SvelteKit, the template has been structured similarly to SvelteKit so that it is easy to migrate.
-
-**Why `global.d.ts` instead of `compilerOptions.types` inside `jsconfig.json` or `tsconfig.json`?**
-
-Setting `compilerOptions.types` shuts out all other types not explicitly listed in the configuration. Using triple-slash references keeps the default TypeScript setting of accepting type information from the entire workspace, while also adding `svelte` and `vite/client` type information.
-
-**Why include `.vscode/extensions.json`?**
-
-Other templates indirectly recommend extensions via the README, but this file allows VS Code to prompt the user to install the recommended extension upon opening the project.
-
-**Why enable `allowJs` in the TS template?**
-
-While `allowJs: false` would indeed prevent the use of `.js` files in the project, it does not prevent the use of JavaScript syntax in `.svelte` files. In addition, it would force `checkJs: false`, bringing the worst of both worlds: not being able to guarantee the entire codebase is TypeScript, and also having worse typechecking for the existing JavaScript. In addition, there are valid use cases in which a mixed codebase may be relevant.
-
-**Why is HMR not preserving my local component state?**
-
-HMR state preservation comes with a number of gotchas! It has been disabled by default in both `svelte-hmr` and `@sveltejs/vite-plugin-svelte` due to its often surprising behavior. You can read the details [here](https://github.com/rixo/svelte-hmr#svelte-hmr).
-
-If you have state that's important to retain within a component, consider creating an external store which would not be replaced by HMR.
-
-```ts
-// store.ts
-// An extremely simple external store
-import { writable } from 'svelte/store'
-export default writable(0)
 ```
+bun install
+bun run dev          # Vite dev server
+bunx tauri dev       # Tauri desktop app
+bun run build        # production build
+```
+
+## Status
+
+Phase 1 complete: core editor, file tree, tabs, workspaces, keyboard shortcuts. Phases 2 and 3 planned. See docs/PROJECT_BRIEF.md, docs/TECHNICAL.md, and KNOWN_ISSUES.md.
